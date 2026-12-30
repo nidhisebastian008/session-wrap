@@ -114,6 +114,16 @@ After a week, please [open an issue](https://github.com/nidhisebastian008/sessio
 
 "I uninstalled it because..." is just as useful. Please leave private details out, because issues are public.
 
+## Update
+
+Paste this into Claude Code:
+
+```text
+Update my session-wrap skill in ~/.claude/skills/session-wrap. If I have changed any files there, stop and ask me. Otherwise run git fetch, tell me in plain words what changed, and wait for my yes. Then run git pull --ff-only and the tests, and tell me if any fail.
+```
+
+Your settings, the skills you approved and the ideas you declined stay as they are.
+
 ## Uninstall
 
 Remove the `context_check.py` entry from `hooks.Stop` in `~/.claude/settings.json`, then delete `~/.claude/skills/session-wrap` and `~/.claude/state/session-wrap`. Skills you approved are kept.
