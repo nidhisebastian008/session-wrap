@@ -112,3 +112,7 @@ After a week, please [open an issue](https://github.com/nidhisebastian008/sessio
 ## Uninstall
 
 Remove the `context_check.py` entry from `hooks.Stop` in `~/.claude/settings.json`, then delete `~/.claude/skills/session-wrap`. Skills you approved are kept.
+
+## License
+
+[MIT](LICENSE)
