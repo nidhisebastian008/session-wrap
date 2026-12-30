@@ -112,6 +112,25 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("## proj-a (current)", out)
         self.assertIn("## proj-b (older)", out)
 
+    def test_coverage_never_opens_unrelated_projects(self):
+        work = self.home / "work"
+        work.mkdir()
+        (work / "CLAUDE.md").write_text("standup rule in project file")
+        self.session("current", [typed("1", "mine", cwd=str(work))], "proj-a")
+        self.session("b", [typed("2", "other")], "proj-b")
+        for project, text in (("proj-a", "standup A"), ("proj-b", "standup SECRET")):
+            memory = self.home / ".claude/projects" / project / "memory"
+            memory.mkdir()
+            (memory / "notes.md").write_text(text)
+        skill = self.home / ".claude/skills/daily"
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text("write the standup")
+        out = self.run_script("coverage.py", "standup|daily", "proj-a").stdout
+        self.assertIn("daily: write the standup", out)
+        self.assertIn("standup A", out)
+        self.assertIn("standup rule in project file", out)
+        self.assertNotIn("SECRET", out)
+
     def usage(self, tokens):
         return {"type": "assistant", "message": {
             "model": "claude-opus", "usage": {"input_tokens": tokens}}}

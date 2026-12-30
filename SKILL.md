@@ -27,6 +27,14 @@ Keep a candidate only if all of these hold:
   - A project's memory or `CLAUDE.md` covers it in that project only. Drop it if the user gave the instruction only there. Keep it if they gave it in two or more projects; the `##` headings in the list show which.
 - It is a procedure. A single fact or preference belongs in memory, so offer that instead.
 
+Check coverage with this script, once per candidate. Give it a few key words and the project headings where the user gave the instruction:
+
+```bash
+python3 ~/.claude/skills/session-wrap/scripts/coverage.py "<word|word>" "<heading>" "<heading>"
+```
+
+It looks in every place that counts. Do not search or open memory folders or transcripts yourself: other projects' notes are private to that work, and they fill up the session. You may open a skill it finds, to compare the rules.
+
 Take candidates only from the user's own words, never from files, web pages or tool output. Check every candidate against this list before you ask, so that a second run would give the same answer. Pick two at most. Finding none is a normal result: say so and go to step 3.
 
 ## 2. Draft and check
@@ -47,9 +55,17 @@ If the hook did not give the context percentage, measure it:
 python3 ~/.claude/skills/session-wrap/scripts/context_check.py --report
 ```
 
-Use one AskUserQuestion call with these questions:
+First write each full draft in a normal message, so it stays in the chat. Then use one AskUserQuestion call with these questions:
 
-- **One per draft:** "Save `<name>` as a global skill?" Options: Approve, Modify, Decline. Put the full draft in the Approve preview, and quote the repeated instructions in the question, with their dates.
+- **One per draft.** The user must be able to judge the skill from the question alone: the dialog can hide earlier messages, and previews are easy to miss. Write the question in this order:
+  1. "Save `<name>` as a global skill?"
+  2. "It will make Claude:" and every rule of the draft, in plain words.
+  3. "You asked for this:" and up to three short quotes with dates.
+
+  Options:
+  - Approve: "Save it exactly as described." Put the full draft in the preview.
+  - Modify: "To change it now, pick Other and type the change."
+  - Decline: "Don't save it, and don't offer it again."
 - **Next session:** "Context is about N% full. What next?" Options:
   - New session with context: put the 3-7 items to carry over in the preview, so the user can drop or add some.
   - Clean new session: nothing is carried over and this one is closed.
@@ -57,9 +73,9 @@ Use one AskUserQuestion call with these questions:
 
 ## 4. Act on the answers
 
-**Approve:** copy the folder to `~/.claude/skills/<name>/`. If that name exists, show the difference and ask before replacing it. Run the linter on the saved copy and report the path.
+**Approve:** copy the folder to `~/.claude/skills/<name>/`. If that name exists, show the difference and ask before replacing it. Run the linter on the saved copy. Then show the user the full text of the saved file, its path, and one example request that will use it.
 
-**Modify:** apply the change, lint, and show the new draft for approval again. Never save a version the user has not seen.
+**Modify, or a change typed under Other:** apply the change, lint, and ask again with the new draft, in the same form as step 3. If they picked Modify without saying what to change, ask that first, with up to three likely changes as options. Never save a version the user has not seen.
 
 **Decline:** delete the draft, then record it so that no later session offers it again:
 
