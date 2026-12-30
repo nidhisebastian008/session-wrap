@@ -84,8 +84,9 @@ class ScriptTests(unittest.TestCase):
             typed("6", "[Request interrupted by user]"),
             typed("7", "Task (from the session that started this one): BRIEF")])
         lines = self.run_script("user_messages.py", "--days", "0").stdout.splitlines()
-        self.assertEqual(len(lines), 2)
-        self.assertTrue(lines[1].endswith(" keep"))
+        typed_lines = [line for line in lines if line.startswith("- ")]
+        self.assertEqual(len(typed_lines), 1)
+        self.assertTrue(typed_lines[0].endswith(" keep"))
 
     def test_removes_secrets(self):
         secret = "ghp_" + "a" * 30
@@ -93,6 +94,23 @@ class ScriptTests(unittest.TestCase):
         out = self.run_script("user_messages.py").stdout
         self.assertNotIn(secret, out)
         self.assertIn("[secret removed]", out)
+
+    def test_declined_ideas_are_remembered_in_later_sessions(self):
+        self.session("current", [typed("1", "mine")])
+        self.session("later", [typed("2", "hello")])
+        self.assertIn("(none)", self.run_script("user_messages.py").stdout)
+        self.run_script("declined.py", "standup-update: blockers first")
+        self.run_script("declined.py", "release-notes: breaking first")
+        out = self.run_script("user_messages.py", session="later").stdout
+        self.assertIn("standup-update: blockers first", out)
+        self.assertIn("release-notes: breaking first", out)
+
+    def test_every_session_names_its_project(self):
+        self.session("current", [typed("1", "mine")], "proj-a")
+        self.session("older", [typed("2", "other")], "proj-b")
+        out = self.run_script("user_messages.py").stdout
+        self.assertIn("## proj-a (current)", out)
+        self.assertIn("## proj-b (older)", out)
 
     def usage(self, tokens):
         return {"type": "assistant", "message": {

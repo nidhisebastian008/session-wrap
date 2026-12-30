@@ -32,6 +32,8 @@ Approve it, and you shouldn't have to explain it again.
 
 - **You stay in control.** No skill is saved until you have seen it and approved it.
 - **It stays quiet.** It reminds you once each time a session fills up. If you haven't repeated anything, it says so and drafts nothing.
+- **It takes no for an answer.** Decline a draft and it is told not to offer it again, in this session or later ones.
+- **It uses your rules, not its own.** A draft should contain only what you said.
 - **It avoids clutter.** It drafts two skills at most, and skips anything your skills, `CLAUDE.md` or memory already cover.
 - **It ignores words that aren't yours.** Pasted text, terminal output and automated prompts don't count as your instructions.
 
@@ -43,7 +45,9 @@ Paste this into Claude Code:
 Install the session-wrap skill from https://github.com/nidhisebastian008/session-wrap by following "Steps for the agent" in its README. Show me the change to settings.json before you make it.
 ```
 
-You need Claude Code, Git and Python 3.9 or later. There are no other packages to install.
+You need Claude Code on your own computer, Git and Python 3.9 or later. There are no other packages to install.
+
+**It works in local sessions only.** Cloud sessions run on another computer, so they can't see this skill, your past sessions or the reminder.
 
 ### Steps for the agent
 
@@ -96,7 +100,8 @@ To change when it speaks up, set `SESSION_WRAP_THRESHOLD`, for example to `0.6`.
 
 - This is an early version, tested by its author on macOS only.
 - The 70% is an estimate. It assumes auto-compaction at 400,000 tokens, or your own `autoCompactWindow` setting if you have one.
-- It judges repeats by meaning, so it can miss one or suggest something you don't want. Decline it, and it won't suggest it again in that session.
+- It judges repeats by meaning, so it can miss one or suggest something you don't want.
+- Declined ideas are listed in `~/.claude/state/session-wrap/declined.md`. Delete a line to let it suggest that idea again.
 
 ## Tell me how it went
 
@@ -111,7 +116,7 @@ After a week, please [open an issue](https://github.com/nidhisebastian008/sessio
 
 ## Uninstall
 
-Remove the `context_check.py` entry from `hooks.Stop` in `~/.claude/settings.json`, then delete `~/.claude/skills/session-wrap`. Skills you approved are kept.
+Remove the `context_check.py` entry from `hooks.Stop` in `~/.claude/settings.json`, then delete `~/.claude/skills/session-wrap` and `~/.claude/state/session-wrap`. Skills you approved are kept.
 
 ## License
 

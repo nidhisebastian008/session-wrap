@@ -13,6 +13,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from declined import read as declined_ideas
 from lint_skill import SECRET
 
 PROJECTS = Path.home() / ".claude" / "projects"
@@ -95,8 +96,9 @@ def main():
     if not current or not current.is_file():
         sys.exit("Cannot identify this session's transcript. Pass its path.")
 
+    print(f"# Declined before: do not offer again\n{declined_ideas() or '(none)'}\n")
     seen = set()
-    print(f"# This session ({current.stem[:8]})")
+    print(f"# This session\n\n## {current.parent.name[-40:]} ({current.stem[:8]})")
     print("\n".join(messages(current, seen, MAX_CHARS)) or "(nothing typed)")
     if args.days <= 0:
         return
