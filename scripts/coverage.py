@@ -3,7 +3,8 @@
 the notes of unrelated projects.
 
 usage: coverage.py "<word|word>" "<project heading>" ["<project heading>" ...]
-Headings are the ones user_messages.py prints after "##", without the ID.
+Headings are the ones user_messages.py prints after "##", with or without the
+session ID in brackets.
 """
 import json
 import re
@@ -16,10 +17,12 @@ MAX_LINE = 240
 
 def project_files(heading):
     """Return the memory files and CLAUDE.md of the projects with this heading."""
+    name = re.sub(r"\s*\([\w-]+\)$", "", heading.strip().lstrip("# "))
+    folders = [p for p in (CLAUDE / "projects").glob("*") if p.name[-40:] == name]
+    if not folders:  # "(no match)" here would wrongly read as "not saved yet"
+        sys.exit(f"Unknown project heading: {heading}")
     files = []
-    for folder in (CLAUDE / "projects").glob("*"):
-        if folder.name[-40:] != heading:
-            continue
+    for folder in folders:
         files += sorted((folder / "memory").glob("*.md"))
         for transcript in folder.glob("*.jsonl"):
             with open(transcript, encoding="utf-8") as f:

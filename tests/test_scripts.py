@@ -131,6 +131,10 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("standup A", out)
         self.assertIn("standup rule in project file", out)
         self.assertNotIn("SECRET", out)
+        with_id = self.run_script("coverage.py", "standup|daily", "proj-a (current)")
+        self.assertIn("standup A", with_id.stdout)
+        unknown = self.run_script("coverage.py", "standup|daily", "proj-x")
+        self.assertNotEqual(unknown.returncode, 0)
 
     def typed_lines(self, *args):
         out = self.run_script("user_messages.py", *args).stdout
