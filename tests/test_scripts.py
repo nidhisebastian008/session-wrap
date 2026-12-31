@@ -1,6 +1,7 @@
 """Run with: python3 -m unittest discover tests"""
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -130,6 +131,76 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("standup A", out)
         self.assertIn("standup rule in project file", out)
         self.assertNotIn("SECRET", out)
+
+    def typed_lines(self, *args):
+        out = self.run_script("user_messages.py", *args).stdout
+        return [line for line in out.splitlines() if line.startswith("- ")]
+
+    def review(self, days_ago):
+        when = (NOW - timedelta(days=days_ago)).isoformat()
+        return self.run_script("reviewed.py", when)
+
+    def test_nothing_is_marked_new_without_a_review(self):
+        self.session("current", [typed("1", "mine")])
+        self.session("b", [typed("2", "other", 5)], "proj-b")
+        self.assertEqual(len(self.typed_lines()), 2)
+        self.assertFalse([x for x in self.typed_lines() if "NEW" in x])
+        self.assertIn("# Last review: none", self.run_script("user_messages.py").stdout)
+
+    def test_only_messages_since_the_review_are_marked_new(self):
+        self.session("current", [typed("1", "old here", 4), typed("2", "new here", 1)])
+        self.session("b", [typed("3", "old there", 5), typed("4", "new there", 2)], "proj-b")
+        self.review(3)
+        for text, new in (("old here", False), ("new here", True),
+                          ("old there", False), ("new there", True)):
+            line = next(x for x in self.typed_lines() if x.endswith(text))
+            self.assertEqual(line.startswith("- NEW "), new, line)
+
+    def test_list_time_can_be_saved_and_covers_the_listed_messages(self):
+        self.session("current", [typed("1", "mine")])
+        out = self.run_script("user_messages.py").stdout
+        made = re.match(r"# List made (\S+)\n", out)[1]
+        self.assertEqual(self.run_script("reviewed.py", made).stdout.strip(), made)
+        later = (datetime.now(timezone.utc) + timedelta(seconds=1)).isoformat()
+        self.session("current", [typed("1", "mine"),
+                                 dict(typed("2", "typed later"), timestamp=later)])
+        lines = self.typed_lines()
+        self.assertFalse(lines[0].startswith("- NEW "))
+        self.assertTrue(lines[1].startswith("- NEW "))
+
+    def test_listing_alone_saves_nothing(self):
+        self.session("current", [typed("1", "mine")])
+        self.run_script("user_messages.py")
+        self.assertFalse((self.home / ".claude/state").exists())
+
+    def test_review_never_moves_back_and_rejects_bad_times(self):
+        self.review(1)
+        saved = self.run_script("reviewed.py").stdout
+        self.assertEqual(self.review(3).stdout, saved)
+        for bad in ("yesterday", "2026-01-01", (NOW + timedelta(days=1)).isoformat()):
+            self.assertNotEqual(self.run_script("reviewed.py", bad).returncode, 0)
+        self.assertEqual(self.run_script("reviewed.py").stdout, saved)
+
+    def test_damaged_review_file_counts_as_no_review(self):
+        self.session("current", [typed("1", "mine")])
+        self.review(3)
+        (self.home / ".claude/state/session-wrap/last-review").write_bytes(b"\xff?")
+        out = self.run_script("user_messages.py")
+        self.assertEqual(out.returncode, 0)
+        self.assertIn("# Last review: none", out.stdout)
+
+    def test_new_messages_come_before_old_ones_when_space_is_short(self):
+        self.session("current", [typed("1", "mine")])
+        big = [typed(f"b{i}", "filler " * 50, 5) for i in range(150)]
+        self.session("big", big + [typed("n1", "new in big", 1)], "proj-b")
+        self.session("small", [typed("s1", "old in small", 5),
+                               typed("s2", "new in small", 1)], "proj-c", age_days=1)
+        self.review(3)
+        out = self.run_script("user_messages.py").stdout
+        self.assertIn("new in big", out)
+        self.assertIn("new in small", out)
+        self.assertNotIn("old in small", out)
+        self.assertIn("left out to save space", out)
 
     def usage(self, tokens):
         return {"type": "assistant", "message": {

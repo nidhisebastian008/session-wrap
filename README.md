@@ -33,7 +33,8 @@ Approve it, and you shouldn't have to explain it again.
 - **You stay in control.** No skill is saved until you have seen it and approved it.
 - **It stays quiet.** It reminds you once each time a session fills up. If you haven't repeated anything, it says so and drafts nothing.
 - **It takes no for an answer.** Decline a draft and it is told not to offer it again, in this session or later ones.
-- **It uses your rules, not its own.** A draft should contain only what you said.
+- **It doesn't go over old ground.** It remembers when it last looked. After that, it offers a rule only if you have said it again since.
+- **It uses your rules, not its own.** A draft should contain only what you said, and each rule must be one you gave at least twice.
 - **It avoids clutter.** It drafts two skills at most, and skips anything your skills, `CLAUDE.md` or memory already cover.
 - **It ignores words that aren't yours.** Pasted text, terminal output and automated prompts don't count as your instructions.
 
@@ -102,6 +103,7 @@ To change when it speaks up, set `SESSION_WRAP_THRESHOLD`, for example to `0.6`.
 - The 70% is an estimate. It assumes auto-compaction at 400,000 tokens, or your own `autoCompactWindow` setting if you have one.
 - It judges repeats by meaning, so it can miss one or suggest something you don't want.
 - Declined ideas are listed in `~/.claude/state/session-wrap/declined.md`. Delete a line to let it suggest that idea again.
+- The time of the last review is in `~/.claude/state/session-wrap/last-review`. Delete that file to have it look at the last 30 days afresh. To save something you have said only once, just ask for it by name.
 
 ## Tell me how it went
 
@@ -122,7 +124,7 @@ Paste this into Claude Code:
 Update my session-wrap skill in ~/.claude/skills/session-wrap. If I have changed any files there, stop and ask me. Otherwise run git fetch, tell me in plain words what changed, and wait for my yes. Then run git pull --ff-only and the tests, and tell me if any fail.
 ```
 
-Your settings, the skills you approved and the ideas you declined stay as they are.
+Your settings, the skills you approved the ideas you declined and the time of the last review stay as they are.
 
 ## Uninstall
 

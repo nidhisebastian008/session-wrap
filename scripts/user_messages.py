@@ -3,6 +3,7 @@
 
 usage: user_messages.py [transcript.jsonl] [--days N]
 Without a path it uses the current session. --days 0 leaves other sessions out.
+Messages typed since the last review are marked NEW.
 """
 import argparse
 import json
@@ -15,11 +16,13 @@ from pathlib import Path
 
 from declined import read as declined_ideas
 from lint_skill import SECRET
+from reviewed import read as last_review, stamp as to_stamp
 
 PROJECTS = Path.home() / ".claude" / "projects"
 MAX_CHARS = 600         # per message in this session
 MAX_CHARS_OTHER = 300   # per message in other sessions
 MAX_TOTAL_OTHER = 40_000
+NEW = "- NEW "
 # Blocks the app adds around or in place of the user's own words.
 INJECTED = re.compile(
     r"<(system-reminder|task-notification|side-sessions-event|ci-monitor-event|"
@@ -61,7 +64,7 @@ def typed_text(row):
     return text_of(row["message"]["content"])
 
 
-def messages(path, seen, limit, since=""):
+def messages(path, seen, limit, reviewed, since=""):
     """Yield one line per typed message, skipping rows copied between sessions."""
     with open(path, encoding="utf-8") as f:
         for line in f:
@@ -76,7 +79,8 @@ def messages(path, seen, limit, since=""):
                 continue
             seen.add(key)
             text = SECRET.sub("[secret removed]", " ".join(text.split()))
-            yield f"- {stamp[:16]} {text[:limit]}"
+            mark = NEW if reviewed and stamp > reviewed else "- "
+            yield f"{mark}{stamp[:16]} {text[:limit]}"
 
 
 def other_sessions(current, days):
@@ -85,6 +89,10 @@ def other_sessions(current, days):
     found = [(p.stat().st_mtime, p) for p in PROJECTS.glob("*/*.jsonl")
              if p.resolve() != current.resolve()]
     return [p for changed, p in sorted(found, reverse=True) if changed >= cutoff]
+
+
+def block(path, lines):
+    return f"\n## {path.parent.name[-40:]} ({path.stem[:8]})\n" + "\n".join(lines)
 
 
 def main():
@@ -96,27 +104,35 @@ def main():
     if not current or not current.is_file():
         sys.exit("Cannot identify this session's transcript. Pass its path.")
 
+    made, reviewed = to_stamp(datetime.now(timezone.utc)), last_review()
+    print(f"# List made {made}\n")
+    print(f"# Last review: {reviewed}. Later messages are marked NEW.\n" if reviewed
+          else "# Last review: none. Every message counts.\n")
     print(f"# Declined before: do not offer again\n{declined_ideas() or '(none)'}\n")
     seen = set()
-    print(f"# This session\n\n## {current.parent.name[-40:]} ({current.stem[:8]})")
-    print("\n".join(messages(current, seen, MAX_CHARS)) or "(nothing typed)")
+    lines = list(messages(current, seen, MAX_CHARS, reviewed))
+    print("# This session\n" + block(current, lines or ["(nothing typed)"]))
     if args.days <= 0:
         return
 
     since = (datetime.now(timezone.utc) - timedelta(days=args.days)).isoformat()
     print(f"\n# Other sessions, last {args.days} days, newest first")
-    used = 0
+    used, full = 0, False
     for path in other_sessions(current, args.days):
-        lines = list(messages(path, seen, MAX_CHARS_OTHER, since))
+        lines = list(messages(path, seen, MAX_CHARS_OTHER, reviewed, since))
         if not lines:
             continue
-        block = f"\n## {path.parent.name[-40:]} ({path.stem[:8]})\n" + "\n".join(lines)
-        if used + len(block) > MAX_TOTAL_OTHER:
-            print("\n(older sessions left out to save space)")
-            break
-        used += len(block)
-        print(block)
-    if not used:
+        if full or used + len(block(path, lines)) > MAX_TOTAL_OTHER:
+            full = True  # from here on, spend the space on NEW messages only
+            lines = [line for line in lines if line.startswith(NEW)]
+        text = block(path, lines)
+        if not lines or used + len(text) > MAX_TOTAL_OTHER:
+            continue
+        used += len(text)
+        print(text)
+    if full:
+        print("\n(older messages left out to save space)")
+    elif not used:
         print("(none)")
 
 
