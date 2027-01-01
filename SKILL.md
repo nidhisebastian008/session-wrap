@@ -81,12 +81,6 @@ First write each full draft in a normal message, so it stays in the chat. Then u
 
 ## 4. Act on the answers
 
-**After any answer:** save the review, with the `List made` time from step 1, so that later runs skip what this one covered. Do it once every draft is approved or declined, and before you act on the next-session answer. Do it too if there was no draft. If the user dismissed the question or never answered it, save nothing.
-
-```bash
-python3 ~/.claude/skills/session-wrap/scripts/reviewed.py "<List made time>"
-```
-
 **Approve:** copy the folder to `~/.claude/skills/<name>/`. If that name exists, show the difference and ask before replacing it. Run the linter on the saved copy. Then show the user the full text of the saved file, its path, and one example request that will use it.
 
 **Modify, or a change typed under Other:** apply the change, lint, and ask again with the new draft, in the same form as step 3. If they picked Modify without saying what to change, ask that first, with up to three likely changes as options. Never save a version the user has not seen.
@@ -96,6 +90,14 @@ python3 ~/.claude/skills/session-wrap/scripts/reviewed.py "<List made time>"
 ```bash
 python3 ~/.claude/skills/session-wrap/scripts/declined.py "<name>: <the instruction in one line>"
 ```
+
+**Save the review last.** Once every approved skill is in its folder and every other draft is declined, and before you act on the next-session answer, save the `List made` time from step 1. Later runs then skip what this one covered. Do it too if there was no draft.
+
+```bash
+python3 ~/.claude/skills/session-wrap/scripts/reviewed.py "<List made time>"
+```
+
+Do not save it if the user dismissed the question or never answered it, or if an approved skill could not be saved. In that last case tell the user, so they know the next run will offer the skill again.
 
 **New session with context:** write only what the new session cannot learn from the project's own files: goal, current state, decisions and why, next step, open questions, key file paths. Keep it under 40 lines.
 
