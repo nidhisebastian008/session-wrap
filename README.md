@@ -2,6 +2,10 @@
 
 **Stop telling Claude Code the same thing twice.**
 
+![Demo: the same standup format is typed in two projects, session-wrap offers to save it as a skill, and after approval the next standup follows it](docs/demo.gif)
+
+*A shortened replay of a real run, with made-up messages.*
+
 You explain how you like your release notes. Next week, you explain it again. Then a long session fills up, you start a new one, and you explain the whole project again too.
 
 session-wrap is a Claude Code skill that fixes both:
