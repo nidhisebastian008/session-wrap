@@ -128,11 +128,13 @@ Paste this into Claude Code:
 Update my session-wrap skill in ~/.claude/skills/session-wrap. If I have changed any files there, stop and ask me. Otherwise run git fetch, tell me in plain words what changed, and wait for my yes. Then run git pull --ff-only and the tests, and tell me if any fail.
 ```
 
-Your settings, the skills you approved the ideas you declined and the time of the last review stay as they are.
+Your settings, the skills you approved, the ideas you declined and the time of the last review stay as they are.
 
 ## Uninstall
 
 Remove the `context_check.py` entry from `hooks.Stop` in `~/.claude/settings.json`, then delete `~/.claude/skills/session-wrap` and `~/.claude/state/session-wrap`. Skills you approved are kept.
+
+If you handed over to a new session from the terminal, your handover notes are still in `~/.claude/handoffs`. They describe your projects, so delete any you don't need.
 
 ## License
 
